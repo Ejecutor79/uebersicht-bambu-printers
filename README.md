@@ -10,6 +10,7 @@ Live status of your **Bambu Lab** 3D printers on the macOS desktop, read directl
 - HMS errors with code (Italian texts optional)
 - optional camera snapshot thumbnail (every 20 min while printing + one at the end)
 - any number of printers; printers that change IP (DHCP) are found again automatically
+- English or Italian, automatically from the macOS language (other languages → English)
 
 Tested on **H2C** and **P2S**. It uses the standard LAN MQTT interface, so it should work on the other Bambu models too (X1, P1, A1, H2D, H2S…): reports are welcome.
 
@@ -57,7 +58,7 @@ Edit the top of the files inside `BambuPrinters.widget`:
 
 | File | Setting | Meaning |
 |---|---|---|
-| `index.jsx` | `LANG` | `"en"` or `"it"` |
+| `index.jsx` | `LINGUA` | `"auto"` (default) follows the first macOS language: Italian → Italian, anything else → English; or force `"it"` / `"en"` |
 | `index.jsx` | `refreshFrequency` | polling interval in ms (default 5000) |
 | `index.jsx` | `className` → `top`, `right`/`left`, `width` | position and size on the desktop |
 | `fetch.sh` | `URL` | address of the service (default `http://127.0.0.1:8901`) |
@@ -108,7 +109,7 @@ Il widget non può tenere aperta una connessione MQTT, quindi un piccolo servizi
    ```
    Chiede nome, IP, numero di serie e codice di ciascuna stampante (nome vuoto = fine), scrive `config.json` (leggibile solo da te), fa una prova di collegamento e installa un LaunchAgent che parte all'accesso. Se macOS chiede di consentire a **Python** l'accesso alla **rete locale**, scegliere **Consenti** (si cambia poi in *Impostazioni di Sistema → Privacy e sicurezza → Rete locale*). I file finiscono in `~/Library/Application Support/BambuStatus/`.
 5. **Personalizzazione**:
-   - `index.jsx`: `LANG = "it"` per l'interfaccia in italiano, `refreshFrequency`, posizione e misure in `className` (`top`, `right`/`left`, `width`).
+   - `index.jsx`: `LINGUA` (`"auto"` = come macOS: italiano se la prima lingua è l'italiano, altrimenti inglese; oppure `"it"` / `"en"`), `refreshFrequency`, posizione e misure in `className` (`top`, `right`/`left`, `width`).
    - `fetch.sh`: `URL` del servizio; `FALLBACK_URL` e `KEYCHAIN_ITEM` facoltativi per un secondo indirizzo con utente e password presi dal Portachiavi (es. per vedere le stampanti da fuori casa tramite un reverse proxy).
    - `config.json` del servizio (vedi `config.example.json`): `porta_http`, `ascolta` (`"0.0.0.0"` solo se il widget gira su un **altro** Mac, e allora in `fetch.sh` `URL="http://QuelMac.local:8901"`), `lingua` (`"it"` = testi degli errori HMS in italiano), `stampanti`. Dopo una modifica: `launchctl kickstart -k gui/$(id -u)/com.github.ejecutor79.bambustatus`.
 

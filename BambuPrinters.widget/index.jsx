@@ -4,8 +4,9 @@
 // I dati arrivano dal servizio bambu_stato.py (MQTT, sola lettura) tramite fetch.sh.
 // Setup / Configurazione: see README.md — https://github.com/Ejecutor79/uebersicht-bambu-printers
 
+import { run } from "uebersicht";
+
 // ---- CONFIGURATION / CONFIGURAZIONE ----
-const LANG = "en";                     // "en" | "it"
 export const refreshFrequency = 5000;  // ms
 
 export const command = "BambuPrinters.widget/fetch.sh";
@@ -42,8 +43,19 @@ const TXT = {
         serviceDown: "Servizio stampanti fermo", unreachable: "Servizio di stato non raggiungibile",
         L: "S", R: "D", states: {} },
 };
-const T = TXT[LANG] || TXT.en;
-const locale = LANG === "it" ? "it-IT" : undefined;
+// ---- LINGUA - LANGUAGE ----
+// "auto" = segue la prima lingua di macOS; se non c'è la traduzione, inglese
+// "auto" = follows the first macOS language; English if there is no translation for it
+// Per aggiungere una lingua basta aggiungere il suo dizionario a TXT - To add a language, add its dictionary to TXT
+const LINGUA = "auto";                    // "auto" | "it" | "en"
+const scegli = (s) => { const c = String(s || "").replace(/[^a-z]/gi, "").slice(0, 2).toLowerCase(); return TXT[c] ? c : "en"; };
+let lingua = scegli(LINGUA !== "auto" ? LINGUA : navigator.language);
+if (LINGUA === "auto") {
+  run("defaults read -g AppleLanguages 2>/dev/null | sed -n 2p")
+    .then((o) => { if (o && o.trim()) lingua = scegli(o); }).catch(() => {});
+}
+const t = () => TXT[lingua];                         // testi nella lingua scelta - texts in the chosen language
+const loc = () => (lingua === "it" ? "it-IT" : "en-GB");
 
 const colori = {
   RUNNING: "#30d158", PREPARE: "#64d2ff", SLICING: "#64d2ff", PAUSE: "#ff9f0a",
@@ -52,7 +64,7 @@ const colori = {
 
 const temp = (t) => (t ? `${t.attuale}°${t.obiettivo ? "/" + t.obiettivo + "°" : ""}` : "–");
 const durata = (m) => (m == null ? "" : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
-const ora = (s) => (s ? new Date(s * 1000).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) : "");
+const ora = (s) => (s ? new Date(s * 1000).toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit" }) : "");
 
 const riga = { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 };
 const tenue = { color: "#aeaeb2", fontSize: 11 };
@@ -64,8 +76,8 @@ const Stampante = ({ r, prima }) => {
   const inCorso = r.collegato && ["RUNNING", "PAUSE", "PREPARE"].includes(r.stato_codice) && r.percentuale != null;
   // temperatures: the active nozzle (dual-nozzle machines) is shown in bold white
   const pezzi = r.collegato
-    ? [...(r.ugelli || []).map((u) => ({ testo: (u.lato ? (u.lato === "S" ? T.L : T.R) + " " : T.nozzle + " ") + temp(u), attivo: !!u.attivo })),
-       { testo: T.bed + " " + temp(r.piatto) }, ...(r.camera ? [{ testo: T.chamber + " " + temp(r.camera) }] : [])]
+    ? [...(r.ugelli || []).map((u) => ({ testo: (u.lato ? (u.lato === "S" ? t().L : t().R) + " " : t().nozzle + " ") + temp(u), attivo: !!u.attivo })),
+       { testo: t().bed + " " + temp(r.piatto) }, ...(r.camera ? [{ testo: t().chamber + " " + temp(r.camera) }] : [])]
     : [];
   const temps = pezzi.length ? pezzi.map((p, i) => (
     <span key={i}>{i ? "  ·  " : ""}{p.attivo ? <b style={{ color: "#f2f2f7" }}>{p.testo}</b> : p.testo}</span>
@@ -73,7 +85,7 @@ const Stampante = ({ r, prima }) => {
   // latest camera snapshot (every 20 min while printing + one at the end), downloaded by fetch.sh
   // into BambuPrinters.widget/photos/ and served by Übersicht itself
   const foto = r.collegato && r.foto ? (
-    <img src={`BambuPrinters.widget/photos/${r.foto}`} title={r.foto_ora ? `${T.photo} ${ora(r.foto_ora)}` : ""}
+    <img src={`BambuPrinters.widget/photos/${r.foto}`} title={r.foto_ora ? `${t().photo} ${ora(r.foto_ora)}` : ""}
          style={{ width: 100, height: 60, objectFit: "cover", borderRadius: 8, flexShrink: 0,
                   border: "1px solid rgba(255,255,255,0.18)" }} />
   ) : null;
@@ -85,11 +97,11 @@ const Stampante = ({ r, prima }) => {
         <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
           <b style={{ fontSize: 14 }}>{r.stampante}</b>
           <span style={{ background: colore, color: "#000", borderRadius: 7, padding: "0 7px", fontSize: 11, fontWeight: 600 }}>
-            {r.collegato ? (T.states[r.stato_codice] || r.stato) : T.off}
+            {r.collegato ? (t().states[r.stato_codice] || r.stato) : t().off}
           </span>
         </span>
         {inCorso ? (
-          <span><b>{r.percentuale}%</b>{r.fine_prevista ? ` · ${T.end} ${r.fine_prevista}` : ""}</span>
+          <span><b>{r.percentuale}%</b>{r.fine_prevista ? ` · ${t().end} ${r.fine_prevista}` : ""}</span>
         ) : null}
       </div>
       {inCorso ? (
@@ -106,7 +118,7 @@ const Stampante = ({ r, prima }) => {
       {temps ? <div style={{ ...tenue, marginTop: 4 }}>{temps}</div> : null}
       {errori.slice(0, 1).map((e) => (
         <div key={e.codice} style={{ ...taglia, color: "#ff6b6b", fontSize: 11, marginTop: 3 }}>
-          ⚠ {e.testo || T.error} ({e.codice}){errori.length > 1 ? ` +${errori.length - 1}` : ""}
+          ⚠ {e.testo || t().error} ({e.codice}){errori.length > 1 ? ` +${errori.length - 1}` : ""}
         </div>
       ))}
     </div>
@@ -133,8 +145,8 @@ export const render = ({ dati, falliti }) => {
   if (!dati && falliti < 2) {
     return (
       <div>
-        <b style={{ fontSize: 14 }}>{T.title}</b>
-        <div style={{ ...tenue, marginTop: 6 }}>{T.loading}</div>
+        <b style={{ fontSize: 14 }}>{t().title}</b>
+        <div style={{ ...tenue, marginTop: 6 }}>{t().loading}</div>
       </div>
     );
   }
@@ -142,9 +154,9 @@ export const render = ({ dati, falliti }) => {
   if (!d || !d.stampanti) {
     return (
       <div>
-        <b style={{ fontSize: 14 }}>{T.title}</b>
+        <b style={{ fontSize: 14 }}>{t().title}</b>
         <div style={{ ...tenue, marginTop: 6 }}>
-          {d && d.errore ? T.serviceDown : T.unreachable}
+          {d && d.errore ? t().serviceDown : t().unreachable}
         </div>
       </div>
     );
@@ -154,7 +166,7 @@ export const render = ({ dati, falliti }) => {
   return (
     <div>
       {d.stampanti.map((r, i) => <Stampante key={r.stampante} r={r} prima={i === 0} />)}
-      {vecchio ? <div style={{ ...tenue, marginTop: 6 }}>{T.stale} {ora(ultimo)}</div> : null}
+      {vecchio ? <div style={{ ...tenue, marginTop: 6 }}>{t().stale} {ora(ultimo)}</div> : null}
     </div>
   );
 };
