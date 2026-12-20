@@ -1,0 +1,6 @@
+{
+  "name": "Bambu Printers",
+  "description": "Live status of Bambu Lab 3D printers on your LAN (state, progress, temperatures, errors, camera snapshot)",
+  "author": "Ejecutor79",
+  "email": "the.surfer@tiscali.it"
+}

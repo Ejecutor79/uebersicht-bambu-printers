@@ -1,0 +1,9 @@
+{
+  "porta_http": 8901,
+  "ascolta": "127.0.0.1",
+  "lingua": "en",
+  "stampanti": [
+    {"nome": "H2C", "ip": "192.168.1.50", "seriale": "0948XXXXXXXXXXX", "codice": "12345678"},
+    {"nome": "P2S", "ip": "192.168.1.51", "seriale": "22E8XXXXXXXXXXX", "codice": "87654321"}
+  ]
+}
